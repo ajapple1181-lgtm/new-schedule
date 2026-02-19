@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#111827" />
+  <title>勉強タスクシステム（1日自動予定）</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <div class="brand__title">勉強タスクシステム</div>
+        <div class="brand__sub">1日の予定を自動で立てる（完全版）</div>
+      </div>
+
+      <div class="status">
+        <div class="status__item">
+          <div class="status__label">今日の残り（NOW→タスク終了）</div>
+          <div class="status__value" id="countdown">--:--:--</div>
+        </div>
+        <div class="status__item">
+          <div class="status__label">タスク終了</div>
+          <div class="status__value" id="taskEndLabel">--:--</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <h2>設定</h2>
+
+      <div class="grid2">
+        <label class="field">
+          <span>テンプレ</span>
+          <select id="templateSelect">
+            <option value="mwf">月水金（授業+部活）</option>
+            <option value="tth">火木（授業のみ）</option>
+            <option value="weekend">土日（自由）</option>
+          </select>
+        </label>
+
+        <div class="field row">
+          <button class="btn" id="editTemplateBtn" type="button">テンプレ編集</button>
+          <button class="btn btn--ghost" id="resetTemplateBtn" type="button">テンプレ初期化</button>
+        </div>
+
+        <label class="field">
+          <span>NOW（開始時刻）</span>
+          <div class="row">
+            <input id="startTime" type="time" step="60" />
+            <button class="btn btn--ghost" id="nowBtn" type="button">NOW</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>予定の上限（ここまで）</span>
+          <div class="row">
+            <input id="hardEndTime" type="time" step="60" />
+            <button class="btn btn--ghost" id="useTemplateEndBtn" type="button">テンプレの終了</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>勉強ブロック（分）</span>
+          <select id="blockMinutes">
+            <option value="15">15</option>
+            <option value="20" selected>20</option>
+            <option value="25">25</option>
+            <option value="30">30</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>休憩（分）</span>
+          <select id="breakMinutes">
+            <option value="0">なし</option>
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+          </select>
+        </label>
+      </div>
+
+      <hr class="sep" />
+
+      <h3>帰りの移動</h3>
+      <div class="grid2">
+        <label class="field">
+          <span>移動パターン</span>
+          <select id="commuteMode">
+            <option value="none">入れない</option>
+            <option value="30">30分</option>
+            <option value="60">60分</option>
+            <option value="30x2">30分×2</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>1回目の移動開始</span>
+          <input id="commute1Start" type="time" step="60" />
+        </label>
+
+        <label class="field" id="commute2Wrap">
+          <span>2回目30分の開始（17:00〜21:30 / 00,15,30のみ）</span>
+          <select id="commute2Start">
+            <option value="">（未設定）</option>
+          </select>
+          <small class="hint">※2回目を未設定なら、2回目の移動は入れません。</small>
+        </label>
+
+        <div class="field row">
+          <button class="btn btn--primary" id="generateBtn" type="button">今日の予定を生成</button>
+          <button class="btn" id="copyBtn" type="button">テキストでコピー</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>タスク</h2>
+
+      <div class="toolbar">
+        <button class="btn btn--ghost" id="addTaskBtn" type="button">＋ タスク追加</button>
+        <button class="btn btn--ghost" id="clearTasksBtn" type="button">タスク全消去</button>
+      </div>
+
+      <div class="tableWrap">
+        <table class="table" id="tasksTable">
+          <thead>
+            <tr>
+              <th style="width: 18%">科目</th>
+              <th>内容</th>
+              <th style="width: 10%">開始</th>
+              <th style="width: 10%">終了</th>
+              <th style="width: 12%">分（優先）</th>
+              <th style="width: 8%"></th>
+            </tr>
+          </thead>
+          <tbody id="tasksTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="note__title">入力ルール</div>
+        <ul>
+          <li>「開始/終了」にページ番号を入れて、「分」を空欄にすると、自動で分を計算します（1ページあたりの分は設定で変更可）。</li>
+          <li>「分」を入れた場合は、その値を優先します。</li>
+          <li>「分（優先）」の欄は <b>例: 60@1</b> のように書けます（60分・優先度1）。優先度は小さいほど先。</li>
+        </ul>
+      </div>
+
+      <label class="field">
+        <span>1ページあたりの分（ページ入力の自動計算に使用）</span>
+        <input id="minsPerPage" type="number" min="1" max="30" step="1" value="2" />
+      </label>
+
+      <hr class="sep" />
+
+      <h3>未消化タスク</h3>
+      <div id="overflow" class="overflow">なし</div>
+    </section>
+
+    <section class="panel panel--wide">
+      <h2>生成された予定</h2>
+      <div class="subrow">
+        <div class="pill" id="summaryPill">--</div>
+        <div class="pill pill--ghost" id="freePill">--</div>
+      </div>
+      <div id="timeline" class="timeline"></div>
+    </section>
+  </main>
+
+  <!-- Template Editor Modal -->
+  <dialog id="tplDialog" class="dialog">
+    <form method="dialog" class="dialog__card">
+      <div class="dialog__head">
+        <div>
+          <div class="dialog__title">テンプレ編集</div>
+          <div class="dialog__sub">固定予定（授業/部活/食事など）を編集できます</div>
+        </div>
+        <button class="btn btn--ghost" value="cancel" type="submit">閉じる</button>
+      </div>
+
+      <div class="tableWrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th style="width: 16%">開始</th>
+              <th style="width: 16%">終了</th>
+              <th style="width: 18%">種類</th>
+              <th style="width: 8%"></th>
+            </tr>
+          </thead>
+          <tbody id="tplTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="dialog__foot">
+        <button class="btn" id="tplAddBtn" type="button">＋ 予定追加</button>
+        <div class="spacer"></div>
+        <button class="btn btn--primary" id="tplSaveBtn" type="button">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./app.js"></script>
+</body>
+  </html>
